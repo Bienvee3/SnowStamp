@@ -1,19 +1,32 @@
-import { useMemo, useState } from "react";
-import { FlatList, Text, TextInput, View } from "react-native";
+import { useMemo, useRef, useState } from "react";
+import { FlatList, Pressable, Text, TextInput, View } from "react-native";
 import { Stack, useLocalSearchParams } from "expo-router";
+import type { ResortShapeDto } from "@snowstamp/application";
 import { filterByName, resortCountLabel } from "../../src/presentation/catalog";
 import { catalog } from "../../src/services";
+import { ResortMap } from "../../src/ui/ResortMap";
 import { Attribution, Empty, ErrorState, Loading } from "../../src/ui/States";
 import { colors, shared } from "../../src/ui/theme";
 import { useQuery } from "../../src/ui/useQuery";
 
 export default function CountryResortsScreen() {
   const { code, name } = useLocalSearchParams<{ code: string; name?: string }>();
-  const { state, retry } = useQuery(() => catalog.listResorts(String(code)));
+  const { state, retry } = useQuery(() => catalog.countryMap(String(code)));
   const [query, setQuery] = useState("");
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const list = useRef<FlatList<ResortShapeDto>>(null);
 
-  const resorts = useMemo(() => (state.status === "ready" ? filterByName(state.data, query) : []), [state, query]);
+  const resorts = useMemo(
+    () => (state.status === "ready" ? filterByName(state.data.resorts, query) : []),
+    [state, query],
+  );
   const title = name ?? String(code).toUpperCase();
+
+  const selectFromMap = (key: string) => {
+    setSelectedKey(key);
+    const index = resorts.findIndex((r) => r.key === key);
+    if (index >= 0) list.current?.scrollToIndex({ index, viewPosition: 0.5 });
+  };
 
   return (
     <View style={shared.screen}>
@@ -22,28 +35,43 @@ export default function CountryResortsScreen() {
       {state.status === "error" && <ErrorState message={state.message} onRetry={retry} />}
       {state.status === "ready" && (
         <>
+          <View style={{ height: "45%" }}>
+            <ResortMap map={state.data} selectedKey={selectedKey} onSelect={selectFromMap} />
+          </View>
           <TextInput
             style={shared.search}
             value={query}
             onChangeText={setQuery}
-            placeholder={`Buscar en ${resortCountLabel(state.data.length)}`}
+            placeholder={`Buscar en ${resortCountLabel(state.data.resorts.length)}`}
             placeholderTextColor={colors.muted}
             accessibilityLabel="Buscar estación"
             autoCorrect={false}
             clearButtonMode="while-editing"
           />
           <FlatList
+            ref={list}
             data={[...resorts]}
             keyExtractor={(item) => item.key}
             renderItem={({ item }) => (
-              <View style={shared.row}>
+              <Pressable
+                style={[shared.row, item.key === selectedKey && { backgroundColor: colors.tint }]}
+                onPress={() => setSelectedKey(item.key)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: item.key === selectedKey }}
+                accessibilityHint="Muestra la estación en el mapa"
+              >
                 <Text style={shared.rowTitle}>{item.name}</Text>
-              </View>
+              </Pressable>
             )}
+            onScrollToIndexFailed={({ index }) =>
+              list.current?.scrollToOffset({ offset: index * MIN_ROW_HEIGHT, animated: true })
+            }
             ListEmptyComponent={
               <Empty
                 message={
-                  state.data.length === 0 ? `Aún no hay estaciones en ${title}.` : `Ninguna estación coincide con "${query}".`
+                  state.data.resorts.length === 0
+                    ? `Aún no hay estaciones en ${title}.`
+                    : `Ninguna estación coincide con "${query}".`
                 }
               />
             }
@@ -55,3 +83,6 @@ export default function CountryResortsScreen() {
     </View>
   );
 }
+
+/** Rows are at least this tall (see `shared.row`); used to estimate a scroll position. */
+const MIN_ROW_HEIGHT = 48;
