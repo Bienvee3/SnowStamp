@@ -78,6 +78,27 @@ function ringAreaSquareKm(ring: Ring): number {
   return Math.abs(twiceArea) / 2;
 }
 
+/** The smallest longitude/latitude box holding a shape. Planar: not for shapes crossing the antimeridian. */
+export interface Bounds {
+  readonly west: number;
+  readonly south: number;
+  readonly east: number;
+  readonly north: number;
+}
+
+/** The box covering every given box; null for none. */
+export function boundsCovering(boxes: readonly Bounds[]): Bounds | null {
+  if (boxes.length === 0) {
+    return null;
+  }
+  return {
+    west: Math.min(...boxes.map((b) => b.west)),
+    south: Math.min(...boxes.map((b) => b.south)),
+    east: Math.max(...boxes.map((b) => b.east)),
+    north: Math.max(...boxes.map((b) => b.north)),
+  };
+}
+
 /**
  * The skiable domain of a resort (marked pistes and operating lifts) as a WGS84 MultiPolygon.
  * A point on the outer boundary counts as inside. A point inside a hole counts as outside.
@@ -97,8 +118,33 @@ export class ResortArea {
       );
     });
     return new ResortArea(
-      polygons.map((p) => ({ outer: [...p.outer], holes: p.holes.map((h) => [...h]) })),
+      Object.freeze(
+        polygons.map((p) =>
+          Object.freeze({
+            outer: Object.freeze([...p.outer]),
+            holes: Object.freeze(p.holes.map((h) => Object.freeze([...h]))),
+          }),
+        ),
+      ),
     );
+  }
+
+  /** Read-only view of the polygons, for drawing. */
+  polygonList(): readonly Polygon[] {
+    return this.polygons;
+  }
+
+  /** The box holding every outer ring (holes lie inside their outer ring). */
+  bounds(): Bounds {
+    const points = this.polygons.flatMap((p) => p.outer);
+    const longitudes = points.map((c) => c.longitude);
+    const latitudes = points.map((c) => c.latitude);
+    return {
+      west: Math.min(...longitudes),
+      south: Math.min(...latitudes),
+      east: Math.max(...longitudes),
+      north: Math.max(...latitudes),
+    };
   }
 
   /** Approximate area in km2: outer rings minus holes. Assumes polygons do not overlap. */

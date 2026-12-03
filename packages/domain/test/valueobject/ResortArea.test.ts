@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { InvalidGeometryError } from "../../src/exception/DomainError.js";
-import { ResortArea } from "../../src/valueobject/ResortArea.js";
+import { ResortArea, boundsCovering } from "../../src/valueobject/ResortArea.js";
 import { at, rectangle } from "../fixtures.js";
 
 describe("ResortArea construction", () => {
@@ -94,5 +94,44 @@ describe("ResortArea.areaSquareKm", () => {
     ]);
     expect(holed.areaSquareKm()).toBeLessThan(solid.areaSquareKm());
     expect(double.areaSquareKm()).toBeGreaterThan(solid.areaSquareKm() * 1.9);
+  });
+});
+
+describe("ResortArea.bounds", () => {
+  it("covers every polygon's outer ring", () => {
+    const area = ResortArea.of([
+      { outer: rectangle(1, 2, 3, 4), holes: [] },
+      { outer: rectangle(-1, 3, 0, 5), holes: [] },
+    ]);
+    expect(area.bounds()).toEqual({ west: -1, south: 2, east: 3, north: 5 });
+  });
+});
+
+describe("ResortArea.polygonList", () => {
+  it("exposes the polygons without letting callers change them", () => {
+    const outer = rectangle(0, 0, 1, 1);
+    const area = ResortArea.of([{ outer, holes: [] }]);
+    outer.pop();
+
+    const polygons = area.polygonList();
+
+    expect(polygons).toHaveLength(1);
+    expect(polygons[0]?.outer).toHaveLength(5);
+    expect(() => (polygons as unknown as unknown[]).push({})).toThrow(TypeError);
+  });
+});
+
+describe("boundsCovering", () => {
+  it("returns the box covering all boxes", () => {
+    expect(
+      boundsCovering([
+        { west: 0, south: 0, east: 1, north: 1 },
+        { west: -2, south: 0.5, east: 0.5, north: 3 },
+      ]),
+    ).toEqual({ west: -2, south: 0, east: 1, north: 3 });
+  });
+
+  it("returns null for no boxes", () => {
+    expect(boundsCovering([])).toBeNull();
   });
 });
