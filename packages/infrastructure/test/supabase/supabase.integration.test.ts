@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type pg from "pg";
-import { PassportService, FriendshipService } from "@snowstamp/application";
+import { PostgrestClient } from "@supabase/postgrest-js";
+import { CatalogService, PassportService, FriendshipService } from "@snowstamp/application";
 import {
   DuplicateFriendshipError,
   FriendshipNotAcceptedError,
@@ -10,8 +11,9 @@ import {
 import { SupabaseFriendshipRepository } from "../../src/supabase/SupabaseFriendshipRepository.js";
 import { SupabasePassportRepository } from "../../src/supabase/SupabasePassportRepository.js";
 import { SupabaseResortCatalog } from "../../src/supabase/SupabaseResortCatalog.js";
+import { SupabaseResortDirectory } from "../../src/supabase/SupabaseResortDirectory.js";
 import { UuidGenerator } from "../../src/UuidGenerator.js";
-import { ANA, LEO, ZOE, clientFor, resetAndSeed } from "../support/env.js";
+import { ANA, LEO, POSTGREST_URL, ZOE, clientFor, resetAndSeed } from "../support/env.js";
 
 let db: pg.Client;
 
@@ -44,6 +46,24 @@ describe("SupabaseResortCatalog against PostGIS", () => {
       "ad:europe",
       "cl:south-america",
       "es:europe",
+    ]);
+  });
+});
+
+describe("SupabaseResortDirectory against PostgREST, signed out", () => {
+  const anonymous = new PostgrestClient(POSTGREST_URL);
+
+  it("lists countries with their resort counts and a country's resorts, without signing in", async () => {
+    const service = new CatalogService(new SupabaseResortDirectory(anonymous));
+
+    expect(await service.listCountries()).toEqual([
+      { code: "ad", name: "Andorra", continent: "europe", resortCount: 1 },
+      { code: "cl", name: "Chile", continent: "south-america", resortCount: 1 },
+      { code: "es", name: "Spain", continent: "europe", resortCount: 2 },
+    ]);
+    expect(await service.listResorts("es")).toEqual([
+      { key: "es-baqueira-beret", name: "Baqueira Beret" },
+      { key: "es-formigal", name: "Formigal" },
     ]);
   });
 });

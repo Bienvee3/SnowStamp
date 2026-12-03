@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { Friendship, FriendshipState, ProviderFailureError } from "@snowstamp/domain";
 import { SupabaseFriendshipRepository } from "../../src/supabase/SupabaseFriendshipRepository.js";
 import { SupabaseResortCatalog } from "../../src/supabase/SupabaseResortCatalog.js";
+import { SupabaseResortDirectory } from "../../src/supabase/SupabaseResortDirectory.js";
 import { ANA, LEO, ZOE, clientFor } from "../support/env.js";
 
 /** A client whose every query resolves to the given rows. It stands in for corrupt stored data only. */
@@ -27,6 +28,11 @@ describe("adapters reject data that breaks domain assumptions", () => {
   it("rejects an unknown continent", async () => {
     const rows = [{ code: "es", continent: "atlantis" }];
     await expect(new SupabaseResortCatalog(clientReturning(rows)).countries()).rejects.toThrow(ProviderFailureError);
+  });
+
+  it("rejects an unknown continent in the directory", async () => {
+    const rows = [{ code: "es", name: "Spain", continent: "atlantis", resort_count: 1 }];
+    await expect(new SupabaseResortDirectory(clientReturning(rows)).countries()).rejects.toThrow(ProviderFailureError);
   });
 
   it("rejects an unknown friendship state", async () => {
