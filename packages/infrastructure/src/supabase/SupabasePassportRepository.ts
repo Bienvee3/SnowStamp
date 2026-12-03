@@ -1,5 +1,6 @@
 import type { PostgrestClient } from "@supabase/postgrest-js";
 import { Passport, PassportRepository, ProviderFailureError, ResortKey, VisitDate } from "@snowstamp/domain";
+import { fetchAll } from "./fetchAll.js";
 
 interface StampRow {
   readonly resort_key: string;
@@ -12,15 +13,11 @@ export class SupabasePassportRepository implements PassportRepository {
 
   /** Returns null when the user has no stamps (a passport with no stamps is not stored). */
   async findByOwner(ownerId: string): Promise<Passport | null> {
-    const { data, error } = await this.client
-      .from("stamps")
-      .select("resort_key, visited_on")
-      .eq("user_id", ownerId)
-      .order("resort_key");
-    if (error !== null) {
-      throw new ProviderFailureError(`Could not load stamps: ${error.message}`);
-    }
-    const rows = data as StampRow[];
+    const rows = await fetchAll<StampRow>(
+      (from, to) =>
+        this.client.from("stamps").select("resort_key, visited_on").eq("user_id", ownerId).order("resort_key").range(from, to),
+      "stamps",
+    );
     if (rows.length === 0) {
       return null;
     }

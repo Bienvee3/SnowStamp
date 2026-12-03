@@ -25,6 +25,7 @@ CONTAINER="$PG" bash supabase/tests/run.sh
 docker run -d --name "$REST" --add-host=host.docker.internal:host-gateway -p 54330:3000 \
   -e PGRST_DB_URI="postgres://postgres:pw@host.docker.internal:54329/snowstamp_test" \
   -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon \
+  -e PGRST_DB_MAX_ROWS=2 \
   -e PGRST_JWT_SECRET="test-secret-test-secret-test-secret-123456" \
   postgrest/postgrest:v12.2.3 >/dev/null
 sleep 3

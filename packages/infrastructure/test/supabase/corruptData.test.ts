@@ -12,9 +12,10 @@ function clientReturning(rows: unknown): PostgrestClient {
   for (const method of ["select", "order", "eq", "neq", "or"]) {
     chain[method] = () => chain;
   }
+  chain["range"] = (from: number) => Promise.resolve({ data: Array.isArray(rows) ? rows.slice(from) : rows, error: null });
   chain["maybeSingle"] = () => Promise.resolve(result);
   chain["then"] = (resolve: (value: unknown) => unknown) => resolve(result);
-  return { from: () => chain, rpc: () => Promise.resolve(result) } as unknown as PostgrestClient;
+  return { from: () => chain, rpc: () => chain } as unknown as PostgrestClient;
 }
 
 describe("adapters reject data that breaks domain assumptions", () => {

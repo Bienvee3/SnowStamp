@@ -11,6 +11,7 @@ import {
   ResortCatalog,
   ResortKey,
 } from "@snowstamp/domain";
+import { fetchAll } from "./fetchAll.js";
 
 interface CatalogRow {
   readonly key: string;
@@ -42,19 +43,16 @@ export class SupabaseResortCatalog implements ResortCatalog {
   constructor(private readonly client: PostgrestClient) {}
 
   async resorts(): Promise<readonly Resort[]> {
-    const { data, error } = await this.client.rpc("resort_catalog");
-    if (error !== null) {
-      throw new ProviderFailureError(`Could not load resorts: ${error.message}`);
-    }
-    return (data as CatalogRow[]).map((row) => Resort.create(ResortKey.of(row.key), row.name, toArea(row.area)));
+    const rows = await fetchAll<CatalogRow>((from, to) => this.client.rpc("resort_catalog").range(from, to), "resorts");
+    return rows.map((row) => Resort.create(ResortKey.of(row.key), row.name, toArea(row.area)));
   }
 
   async countries(): Promise<readonly Country[]> {
-    const { data, error } = await this.client.from("countries").select("code, continent").order("code");
-    if (error !== null) {
-      throw new ProviderFailureError(`Could not load countries: ${error.message}`);
-    }
-    return (data as CountryRow[]).map((row) => {
+    const rows = await fetchAll<CountryRow>(
+      (from, to) => this.client.from("countries").select("code, continent").order("code").range(from, to),
+      "countries",
+    );
+    return rows.map((row) => {
       if (!CONTINENTS.has(row.continent)) {
         throw new ProviderFailureError(`Unknown continent "${row.continent}" for ${row.code}`);
       }
