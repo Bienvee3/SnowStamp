@@ -27,6 +27,16 @@
     "plugins": [
       "expo-router",
       "@maplibre/maplibre-react-native"
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "2102d23b-da81-48b0-a6da-b50dbb1bff15"
+      }
+    }
   }
 }
