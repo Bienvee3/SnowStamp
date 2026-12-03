@@ -30,7 +30,8 @@ const { countries, unresolved } = parseCountries(
   ((await wikidata.json()) as { results: { bindings: WikidataBinding[] } }).results.bindings,
 );
 if (unresolved.length > 0) {
-  console.warn(`Continent unclear, add to CONTINENT_OVERRIDES: ${unresolved.join(", ")}`);
+  // Fail fast: a country without a continent would silently drop out of the catalogue.
+  throw new Error(`Continent unclear, add to CONTINENT_OVERRIDES: ${unresolved.join(", ")}`);
 }
 const codes = requested.length > 0 ? requested : countries.map((c) => c.code);
 

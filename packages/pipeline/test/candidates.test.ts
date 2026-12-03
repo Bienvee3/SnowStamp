@@ -137,7 +137,9 @@ describe("seedSql and query", () => {
     const sql = seedSql(candidates, countries);
     expect(sql).toContain(OSM_ATTRIBUTION);
     expect(sql).toContain("'Val d''Isère'");
-    expect(sql).toContain("insert into public.countries (code, name, continent) values ('fr', 'France', 'europe')");
+    expect(sql).toContain(
+      "insert into public.countries (code, name, continent) values ('fr', 'France', 'europe') on conflict (code) do update set name = excluded.name, continent = excluded.continent;",
+    );
     expect(sql).not.toContain("'Spain'");
     expect(sql).toContain("on conflict (key) do nothing");
     expect(sql).toContain("ST_MakeValid");

@@ -6,9 +6,16 @@ export interface CountryRow {
   readonly continent: Continent;
 }
 
-/** Wikidata: every country with an ISO 3166-1 alpha-2 code, its English name and its continent(s). */
-export const COUNTRIES_SPARQL =
-  'SELECT ?iso ?cLabel ?contLabel WHERE { ?c wdt:P297 ?iso . ?c wdt:P30 ?cont . SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } }';
+/** Wikidata: every country with an ISO 3166-1 alpha-2 code, its Spanish name (English if missing) and its continent(s). */
+// The continent label is pinned to English (it is matched below); the country name is Spanish, English if missing.
+export const COUNTRIES_SPARQL = [
+  "SELECT ?iso ?cLabel ?contLabel WHERE {",
+  "?c wdt:P297 ?iso . ?c wdt:P30 ?cont .",
+  '?cont rdfs:label ?contLabel FILTER(lang(?contLabel) = "en")',
+  'OPTIONAL { ?c rdfs:label ?es FILTER(lang(?es) = "es") }',
+  'OPTIONAL { ?c rdfs:label ?en FILTER(lang(?en) = "en") }',
+  "BIND(COALESCE(?es, ?en) AS ?cLabel) }",
+].join(" ");
 
 const CONTINENT_BY_LABEL: Readonly<Record<string, Continent>> = {
   Africa: Continent.Africa,
@@ -29,6 +36,12 @@ export const CONTINENT_OVERRIDES: Readonly<Record<string, Continent>> = {
   cy: Continent.Europe,
   tf: Continent.Antarctica,
   um: Continent.Oceania,
+};
+
+/** Shorter everyday names where Wikidata gives the formal state name. */
+export const NAME_OVERRIDES: Readonly<Record<string, string>> = {
+  cn: "China",
+  nl: "Países Bajos",
 };
 
 /** Obsolete codes that Wikidata still lists; codes that are not two letters (such as GB-WLS) are dropped too. */
@@ -62,7 +75,7 @@ export function parseCountries(bindings: readonly WikidataBinding[]): { countrie
     if (continent === undefined) {
       unresolved.push(code);
     } else {
-      countries.push({ code, name, continent });
+      countries.push({ code, name: NAME_OVERRIDES[code] ?? name, continent });
     }
   }
   return { countries, unresolved };

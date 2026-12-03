@@ -121,10 +121,13 @@ describe("parseCountries", () => {
       row("NZ", "New Zealand", "Oceania"),
       row("KI", "Kiribati", "Insular Oceania"),
       row("KI", "Kiribati", "Oceania"),
+      row("CN", "República Popular China", "Asia"),
     ]);
     expect(unresolved).toEqual([]);
+    expect(countries.find((c) => c.code === "cn")?.name).toBe("China");
     expect(countries.map((c) => `${c.code}:${c.continent}`)).toEqual([
       "cl:south-america",
+      "cn:asia",
       "es:europe",
       "ki:oceania",
       "nz:oceania",
