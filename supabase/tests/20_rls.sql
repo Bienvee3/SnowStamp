@@ -15,6 +15,15 @@ declare
   fid uuid;
   n int;
 begin
+  -- Signed-out visitors read the catalogue and nothing personal.
+  set local role anon;
+  select count(*) into n from public.resort_catalog(); assert n = 2, 'anon reads the catalogue';
+  begin
+    perform 1 from public.stamps;
+    assert false, 'anon read stamps';
+  exception when insufficient_privilege then null; end;
+  reset role;
+
   -- Reference data is readable by clients and not writable.
   perform pg_temp.as_user(a);
   select count(*) into n from public.resorts; assert n = 2, 'resorts readable';
