@@ -7,6 +7,7 @@ import { Attribution, Empty, ErrorState, Loading } from "../src/ui/States";
 import { colors, shared } from "../src/ui/theme";
 import { useQuery } from "../src/ui/useQuery";
 
+/** All countries with resorts as a searchable list, for those who prefer it to the map. */
 export default function CountriesScreen() {
   const { state, retry } = useQuery(() => catalog.listCountries());
   const [query, setQuery] = useState("");

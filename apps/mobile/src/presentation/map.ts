@@ -1,4 +1,4 @@
-import type { BoundsDto, ResortShapeDto } from "@snowstamp/application";
+import type { BoundsDto, CountryEntryDto, ResortShapeDto } from "@snowstamp/application";
 import type { FeatureCollection, MultiPolygon, Point } from "geojson";
 
 export interface ResortFeatureProperties {
@@ -40,13 +40,36 @@ export function centre([west, south, east, north]: BoundsDto): [number, number] 
   return [(west + east) / 2, (south + north) / 2];
 }
 
-/** The resort key carried by a pressed map feature, if any. */
-export function pressedResortKey(features: readonly { readonly properties?: unknown }[]): string | null {
+/** The string value of a property on the first pressed map feature that carries one, if any. */
+export function pressedValue(features: readonly { readonly properties?: unknown }[], property: string): string | null {
   for (const feature of features) {
-    const key = (feature.properties as { key?: unknown } | null | undefined)?.key;
-    if (typeof key === "string") {
-      return key;
+    const value = (feature.properties as Record<string, unknown> | null | undefined)?.[property];
+    if (typeof value === "string") {
+      return value;
     }
   }
   return null;
+}
+
+export interface CountryFeatureProperties {
+  readonly code: string;
+  readonly name: string;
+  readonly resortCount: number;
+}
+
+/** Outlines of the countries that have resorts, carrying their name and resort count; the rest are left out. */
+export function countriesWithResorts(
+  outlines: FeatureCollection<MultiPolygon, { readonly code: string }>,
+  countries: readonly CountryEntryDto[],
+): FeatureCollection<MultiPolygon, CountryFeatureProperties> {
+  const byCode = new Map(countries.map((c) => [c.code, c]));
+  return {
+    type: "FeatureCollection",
+    features: outlines.features.flatMap((feature) => {
+      const country = byCode.get(feature.properties.code);
+      return country === undefined
+        ? []
+        : [{ ...feature, properties: { code: country.code, name: country.name, resortCount: country.resortCount } }];
+    }),
+  };
 }

@@ -2,11 +2,10 @@ import { useEffect, useMemo, useRef } from "react";
 import { StyleSheet } from "react-native";
 import { Camera, type CameraRef, GeoJSONSource, Layer, Map, type FilterSpecification } from "@maplibre/maplibre-react-native";
 import type { CountryMapDto } from "@snowstamp/application";
-import { pressedResortKey, resortPoints, resortShapes } from "../presentation/map";
+import { pressedValue, resortPoints, resortShapes } from "../presentation/map";
+import { MAP_STYLE_URL } from "./mapStyle";
 import { colors } from "./theme";
 
-/** Free OpenStreetMap vector style (OpenFreeMap, no key). Its attribution shows in the map's info button. */
-const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
 const FRAME_PADDING = { top: 32, right: 32, bottom: 32, left: 32 };
 const FLY_DURATION_MS = 600;
 /** Below this zoom a resort is drawn as a dot; from it on, as its outline. */
@@ -47,7 +46,7 @@ export function ResortMap({ map, selectedKey, onSelect }: Props) {
         id="resort-shapes"
         data={shapes}
         onPress={(e) => {
-          const key = pressedResortKey(e.nativeEvent.features);
+          const key = pressedValue(e.nativeEvent.features, "key");
           if (key !== null) onSelect(key);
         }}
       >
@@ -71,7 +70,7 @@ export function ResortMap({ map, selectedKey, onSelect }: Props) {
         id="resort-points"
         data={points}
         onPress={(e) => {
-          const key = pressedResortKey(e.nativeEvent.features);
+          const key = pressedValue(e.nativeEvent.features, "key");
           if (key !== null) onSelect(key);
         }}
       >

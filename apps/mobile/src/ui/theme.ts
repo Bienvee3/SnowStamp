@@ -48,5 +48,7 @@ export const shared = StyleSheet.create({
   message: { fontSize: 16, color: colors.ink, textAlign: "center" },
   button: { backgroundColor: colors.blue, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 10 },
   buttonText: { color: "#ffffff", fontWeight: "700", fontSize: 16 },
+  hint: { fontSize: 14, color: colors.muted, textAlign: "center", paddingVertical: 8, paddingHorizontal: 16 },
+  headerButton: { color: colors.blue, fontSize: 16, fontWeight: "600", paddingHorizontal: 8, paddingVertical: 6 },
   attribution: { fontSize: 12, color: colors.muted, textAlign: "center", padding: 16 },
 });

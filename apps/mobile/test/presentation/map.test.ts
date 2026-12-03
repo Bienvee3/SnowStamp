@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ResortShapeDto } from "@snowstamp/application";
-import { centre, pressedResortKey, resortPoints, resortShapes } from "../../src/presentation/map";
+import type { FeatureCollection, MultiPolygon } from "geojson";
+import { centre, countriesWithResorts, pressedValue, resortPoints, resortShapes } from "../../src/presentation/map";
 
 const astun: ResortShapeDto = {
   key: "es-astun",
@@ -45,13 +46,39 @@ describe("centre", () => {
   });
 });
 
-describe("pressedResortKey", () => {
-  it("returns the key of the first pressed resort feature", () => {
-    expect(pressedResortKey([{ properties: {} }, { properties: { key: "es-astun" } }])).toBe("es-astun");
+describe("pressedValue", () => {
+  it("returns the property of the first pressed feature that carries it", () => {
+    expect(pressedValue([{ properties: {} }, { properties: { key: "es-astun" } }], "key")).toBe("es-astun");
   });
 
-  it("returns null when no feature carries a resort key", () => {
-    expect(pressedResortKey([])).toBeNull();
-    expect(pressedResortKey([{ properties: null }, { properties: { key: 3 } }])).toBeNull();
+  it("returns null when no feature carries the property as text", () => {
+    expect(pressedValue([], "key")).toBeNull();
+    expect(pressedValue([{ properties: null }, { properties: { key: 3 } }], "key")).toBeNull();
+  });
+});
+
+describe("countriesWithResorts", () => {
+  const outline = (code: string) => ({
+    type: "Feature" as const,
+    id: code,
+    properties: { code },
+    geometry: { type: "MultiPolygon" as const, coordinates: astun.polygons.map((p) => p.map((r) => r.map(([x, y]) => [x, y]))) },
+  });
+  const outlines: FeatureCollection<MultiPolygon, { code: string }> = {
+    type: "FeatureCollection",
+    features: [outline("es"), outline("pt"), outline("ad")],
+  };
+
+  it("keeps only countries with resorts and adds their name and resort count", () => {
+    const result = countriesWithResorts(outlines, [
+      { code: "es", name: "España", continent: "europe", resortCount: 32 },
+      { code: "ad", name: "Andorra", continent: "europe", resortCount: 3 },
+    ]);
+
+    expect(result.features.map((f) => f.properties)).toEqual([
+      { code: "es", name: "España", resortCount: 32 },
+      { code: "ad", name: "Andorra", resortCount: 3 },
+    ]);
+    expect(result.features[0]?.geometry).toBe(outlines.features[0]?.geometry);
   });
 });
