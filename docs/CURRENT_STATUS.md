@@ -1,6 +1,6 @@
 # Current Status
 
-Last updated: 2026-11-25
+Last updated: 2026-12-03
 
 ## Phase
 Stack accepted (ADR-002). Validation content published on TikTok. Phase 1 (`review/phase-1`) built the domain, application, Supabase adapters, SQL schema, OSM extraction pipeline and the public web page; the Expo mobile app and data curation are next.
@@ -68,7 +68,7 @@ Waitlist signups after the first week of content: <20 weak; 50-100 justifies an 
 ## Next steps
 1. Owner reviews `review/phase-1`, authorizes push and merge to `main`.
 2. World catalogue regenerated 2026-11-26 (255 countries, none failed): 3,723 resorts, versioned in `supabase/seed/world.seed.sql` (ODbL notice in `supabase/seed/README.md`). Rules added: domains under 0.01 km2 are skipped (owner decision; 152 skipped), Cyrillic and Chinese names get a Latin reading shown beside the original (`Wo Hu Shan Hua Xue Chang (卧虎山滑雪场)`), only 9 resorts keep an `osm-<id>` key (Japanese, Korean). Border crossers: 41 kept in the majority country, shared ones listed twice. Loaded into a local PostGIS (`snowstamp_world` in `snowstamp-pg`): all valid geometries, idempotent. Production Supabase (`lpfkxqmepvafdihzvemz`) loaded 2026-12-03 with `npm run db:load`: 64 countries, 3,723 resorts, 0 invalid geometries, RLS on all four tables. Verification found the project grants no table privileges to client roles (catalogue unreadable with the publishable key); fixed by migration `20261203000001_client_grants.sql` (applied with the owner's approval): anonymous clients read countries and resorts only, signed-in users their own stamps and friendships under RLS. Supabase also caps responses at 1,000 rows; the adapters now page through results, and the real catalogue loads all 3,723 resorts through `SupabaseResortCatalog` (about 3 s). Next: Expo app.
-3. Expo mobile app: map (MapLibre), passport, progress, friends, auth, account deletion; wire the application services to the Supabase adapters.
+3. Expo mobile app (Android first, EAS builds, email one-time-code login), milestones M1-M6. **M1 done on `review/phase-4` (2026-12-03, not pushed)**: `apps/mobile` (Expo SDK 58, React Native 0.88, expo-router) lists countries grouped by continent with resort counts and a search box, and on tap the resorts of that country, from production Supabase through `CatalogService` -> `ResortDirectory` port -> `SupabaseResortDirectory` (RPC `country_directory`, migration `20261203000002`, applied to production 2026-12-03; country names now in Spanish from Wikidata). Configuration from `apps/mobile/.env.local` (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_KEY`; template `.env.example`). React pinned to 19.3.0 across web and mobile (one copy). `UuidGenerator` uses `globalThis.crypto` so infrastructure bundles in Metro. Android bundle exports cleanly; not yet checked on a phone in Expo Go. Next: M2 map (MapLibre, needs an EAS development build), M3 login + stamps, M4 percentages, M5 friends, M6 settings, account deletion, store release.
 4. Production Supabase project: apply migrations, configure auth (needs the owner's account and keys).
 5. Deploy the web (hosting choice and domain are the owner's; nothing paid yet); fill the privacy policy controller and contact.
 6. Verify landing region names against the all-countries goal.
