@@ -6,16 +6,21 @@
     "packages/application",
     "packages/infrastructure",
     "packages/pipeline",
-    "apps/web"
+    "apps/web",
+    "apps/mobile"
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
-    "test": "npm run test -w @snowstamp/domain -w @snowstamp/application -w @snowstamp/pipeline -w @snowstamp/web",
+    "test": "npm run test -w @snowstamp/domain -w @snowstamp/application -w @snowstamp/pipeline -w @snowstamp/web -w @snowstamp/mobile",
     "test:integration": "bash scripts/integration.sh",
     "db:check": "node scripts/load-database.mjs --check",
     "db:load": "node scripts/load-database.mjs"
   },
   "devDependencies": {
     "pg": "^8.23.1"
+  },
+  "overrides": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
   }
 }
