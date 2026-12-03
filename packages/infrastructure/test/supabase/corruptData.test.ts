@@ -1,6 +1,6 @@
 import type { PostgrestClient } from "@supabase/postgrest-js";
 import { describe, expect, it } from "vitest";
-import { Friendship, FriendshipState, ProviderFailureError } from "@snowstamp/domain";
+import { CountryCode, Friendship, FriendshipState, ProviderFailureError } from "@snowstamp/domain";
 import { SupabaseFriendshipRepository } from "../../src/supabase/SupabaseFriendshipRepository.js";
 import { SupabaseResortCatalog } from "../../src/supabase/SupabaseResortCatalog.js";
 import { SupabaseResortDirectory } from "../../src/supabase/SupabaseResortDirectory.js";
@@ -23,6 +23,13 @@ describe("adapters reject data that breaks domain assumptions", () => {
   it("rejects a non-MultiPolygon area", async () => {
     const row = { key: "es-x", name: "X", country_code: "es", area: { type: "Point", coordinates: [] } };
     await expect(new SupabaseResortCatalog(clientReturning([row])).resorts()).rejects.toThrow(ProviderFailureError);
+  });
+
+  it("rejects a non-MultiPolygon area on the country map", async () => {
+    const row = { key: "es-x", name: "X", area: { type: "Polygon", coordinates: [] } };
+    await expect(
+      new SupabaseResortDirectory(clientReturning([row])).resortMapOf(CountryCode.of("es")),
+    ).rejects.toThrow(ProviderFailureError);
   });
 
   it("rejects an unknown continent", async () => {

@@ -1,9 +1,11 @@
 import {
+  Bounds,
   CountryListing,
   Friendship,
   Passport,
   PassportComparisonResult,
   Progress,
+  Resort,
   ResortListing,
   VisitedProgress,
 } from "@snowstamp/domain";
@@ -109,3 +111,41 @@ export const ResortEntryDto = {
     return { key: listing.key.value, name: listing.name };
   },
 };
+
+/** A box as [west, south, east, north], the order map libraries expect. */
+export type BoundsDto = readonly [west: number, south: number, east: number, north: number];
+
+export const BoundsDto = {
+  from(bounds: Bounds): BoundsDto {
+    return [bounds.west, bounds.south, bounds.east, bounds.north];
+  },
+};
+
+/** A resort ready to draw: polygons as GeoJSON MultiPolygon coordinates ([longitude, latitude] positions). */
+export interface ResortShapeDto {
+  readonly key: string;
+  readonly name: string;
+  readonly bounds: BoundsDto;
+  readonly polygons: readonly (readonly (readonly (readonly [number, number])[])[])[];
+}
+
+export const ResortShapeDto = {
+  from(resort: Resort): ResortShapeDto {
+    return {
+      key: resort.key.value,
+      name: resort.name,
+      bounds: BoundsDto.from(resort.area.bounds()),
+      polygons: resort.area
+        .polygonList()
+        .map((polygon) =>
+          [polygon.outer, ...polygon.holes].map((ring) => ring.map((c) => [c.longitude, c.latitude] as const)),
+        ),
+    };
+  },
+};
+
+/** The resorts of a country for its map, and the box that frames them all (null when it has none). */
+export interface CountryMapDto {
+  readonly bounds: BoundsDto | null;
+  readonly resorts: readonly ResortShapeDto[];
+}

@@ -5,11 +5,13 @@ import {
   CountryCode,
   CountryListing,
   ProviderFailureError,
+  Resort,
   ResortDirectory,
   ResortKey,
   ResortListing,
 } from "@snowstamp/domain";
 import { fetchAll } from "./fetchAll.js";
+import { GeoJsonGeometry, toArea } from "./geojson.js";
 
 interface DirectoryRow {
   readonly code: string;
@@ -21,6 +23,12 @@ interface DirectoryRow {
 interface ResortRow {
   readonly key: string;
   readonly name: string;
+}
+
+interface ResortShapeRow {
+  readonly key: string;
+  readonly name: string;
+  readonly area: GeoJsonGeometry;
 }
 
 const CONTINENTS = new Set<string>(Object.values(Continent));
@@ -53,5 +61,13 @@ export class SupabaseResortDirectory implements ResortDirectory {
       "resorts",
     );
     return rows.map((row) => ({ key: ResortKey.of(row.key), name: row.name }));
+  }
+
+  async resortMapOf(country: CountryCode): Promise<readonly Resort[]> {
+    const rows = await fetchAll<ResortShapeRow>(
+      (from, to) => this.client.rpc("country_resort_map", { country: country.value }).range(from, to),
+      "resort map",
+    );
+    return rows.map((row) => Resort.create(ResortKey.of(row.key), row.name, toArea(row.area)));
   }
 }

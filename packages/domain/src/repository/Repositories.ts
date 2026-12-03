@@ -28,6 +28,8 @@ export interface ResortCatalog {
 export interface ResortDirectory {
   countries(): Promise<readonly CountryListing[]>;
   resortsIn(country: CountryCode): Promise<readonly ResortListing[]>;
+  /** The resorts of a country with areas simplified for drawing on a map (not for measuring). */
+  resortMapOf(country: CountryCode): Promise<readonly Resort[]>;
 }
 
 export interface PassportRepository {

@@ -96,4 +96,24 @@ export class FixedDirectory implements ResortDirectory {
     };
     return all[country.value] ?? [];
   }
+  async resortMapOf(country: CountryCode): Promise<readonly Resort[]> {
+    const square = (w: number, s: number, e: number, n: number) => [
+      Coordinate.of(w, s),
+      Coordinate.of(e, s),
+      Coordinate.of(e, n),
+      Coordinate.of(w, n),
+      Coordinate.of(w, s),
+    ];
+    const all: Record<string, Resort[]> = {
+      es: [
+        Resort.create(ResortKey.of("es-valdesqui"), "Valdesquí", ResortArea.of([{ outer: square(-3.9, 40.8, -3.8, 40.9), holes: [] }])),
+        Resort.create(
+          ResortKey.of("es-astun"),
+          "Astún",
+          ResortArea.of([{ outer: square(-0.6, 42.8, -0.5, 42.9), holes: [square(-0.58, 42.82, -0.56, 42.84)] }]),
+        ),
+      ],
+    };
+    return all[country.value] ?? [];
+  }
 }

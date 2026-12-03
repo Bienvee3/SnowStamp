@@ -66,6 +66,19 @@ describe("SupabaseResortDirectory against PostgREST, signed out", () => {
       { key: "es-formigal", name: "Formigal" },
     ]);
   });
+
+  it("draws a country's resorts with simplified areas, without signing in", async () => {
+    const service = new CatalogService(new SupabaseResortDirectory(anonymous));
+
+    const map = await service.countryMap("es");
+
+    expect(map.resorts.map((r) => r.key)).toEqual(["es-baqueira-beret", "es-formigal"]);
+    const [west, south, east, north] = map.bounds ?? [];
+    expect(west).toBeLessThan(east as number);
+    expect(south).toBeLessThan(north as number);
+    expect(map.resorts.every((r) => r.polygons.length > 0)).toBe(true);
+    expect((await service.countryMap("pt")).resorts).toEqual([]);
+  });
 });
 
 describe("Passports and friendships through the real adapters", () => {

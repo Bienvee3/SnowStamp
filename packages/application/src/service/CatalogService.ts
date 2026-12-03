@@ -1,5 +1,5 @@
-import { CountryCode, ResortDirectory } from "@snowstamp/domain";
-import { CountryEntryDto, ResortEntryDto } from "../dto/Dtos.js";
+import { CountryCode, ResortDirectory, boundsCovering } from "@snowstamp/domain";
+import { BoundsDto, CountryEntryDto, CountryMapDto, ResortEntryDto, ResortShapeDto } from "../dto/Dtos.js";
 
 const byName = (a: { readonly name: string }, b: { readonly name: string }): number =>
   a.name.localeCompare(b.name, "es", { sensitivity: "base" });
@@ -21,5 +21,15 @@ export class CatalogService {
   async listResorts(countryCode: string): Promise<readonly ResortEntryDto[]> {
     const listings = await this.directory.resortsIn(CountryCode.of(countryCode));
     return listings.map((l) => ResortEntryDto.from(l)).sort(byName);
+  }
+
+  /** The resorts of a country to draw on its map, sorted by name, with the box that frames them. */
+  async countryMap(countryCode: string): Promise<CountryMapDto> {
+    const resorts = await this.directory.resortMapOf(CountryCode.of(countryCode));
+    const box = boundsCovering(resorts.map((r) => r.area.bounds()));
+    return {
+      bounds: box === null ? null : BoundsDto.from(box),
+      resorts: resorts.map((r) => ResortShapeDto.from(r)).sort(byName),
+    };
   }
 }

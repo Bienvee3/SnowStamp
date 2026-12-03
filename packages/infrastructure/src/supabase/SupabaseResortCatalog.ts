@@ -1,23 +1,21 @@
 import type { PostgrestClient } from "@supabase/postgrest-js";
 import {
   Continent,
-  Coordinate,
   Country,
   CountryCode,
-  Polygon,
   ProviderFailureError,
   Resort,
-  ResortArea,
   ResortCatalog,
   ResortKey,
 } from "@snowstamp/domain";
 import { fetchAll } from "./fetchAll.js";
+import { GeoJsonGeometry, toArea } from "./geojson.js";
 
 interface CatalogRow {
   readonly key: string;
   readonly name: string;
   readonly country_code: string;
-  readonly area: { readonly type: string; readonly coordinates: number[][][][] };
+  readonly area: GeoJsonGeometry;
 }
 
 interface CountryRow {
@@ -26,17 +24,6 @@ interface CountryRow {
 }
 
 const CONTINENTS = new Set<string>(Object.values(Continent));
-
-function toArea(geojson: CatalogRow["area"]): ResortArea {
-  if (geojson.type !== "MultiPolygon") {
-    throw new ProviderFailureError(`Expected a MultiPolygon, got ${geojson.type}`);
-  }
-  const polygons: Polygon[] = geojson.coordinates.map(([outer, ...holes]) => ({
-    outer: (outer ?? []).map(([lon, lat]) => Coordinate.of(lon as number, lat as number)),
-    holes: holes.map((ring) => ring.map(([lon, lat]) => Coordinate.of(lon as number, lat as number))),
-  }));
-  return ResortArea.of(polygons);
-}
 
 /** Supabase adapter for the read-only resort and country catalog. */
 export class SupabaseResortCatalog implements ResortCatalog {

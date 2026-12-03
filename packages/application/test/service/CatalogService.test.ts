@@ -30,4 +30,19 @@ describe("CatalogService", () => {
   it("rejects a malformed country code", async () => {
     await expect(service.listResorts("spain")).rejects.toThrow(InvalidCountryCodeError);
   });
+
+  it("draws a country's resorts sorted by name, framed by the box covering them all", async () => {
+    const map = await service.countryMap("es");
+
+    expect(map.bounds).toEqual([-3.9, 40.8, -0.5, 42.9]);
+    expect(map.resorts.map((r) => r.key)).toEqual(["es-astun", "es-valdesqui"]);
+    const astun = map.resorts[0];
+    expect(astun?.bounds).toEqual([-0.6, 42.8, -0.5, 42.9]);
+    expect(astun?.polygons[0]).toHaveLength(2);
+    expect(astun?.polygons[0]?.[0]?.[0]).toEqual([-0.6, 42.8]);
+  });
+
+  it("returns an empty map without a frame for a country without resorts", async () => {
+    expect(await service.countryMap("pt")).toEqual({ bounds: null, resorts: [] });
+  });
 });
