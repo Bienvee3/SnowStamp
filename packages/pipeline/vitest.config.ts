@@ -10,8 +10,8 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["src/**/*.ts"],
-      // cli.ts is the network and file-system shell around the tested pure functions.
-      exclude: ["src/cli.ts"],
+      // The CLIs are the network and file-system shells around the tested pure functions.
+      exclude: ["src/cli.ts", "src/outlines-cli.ts"],
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
     },
   },

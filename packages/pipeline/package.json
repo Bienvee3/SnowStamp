@@ -7,7 +7,8 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --coverage",
-    "extract": "tsc -p tsconfig.build.json && node dist/cli.js"
+    "extract": "tsc -p tsconfig.build.json && node dist/cli.js",
+    "outlines": "tsc -p tsconfig.build.json && node dist/outlines-cli.js"
   },
   "dependencies": {
     "@snowstamp/domain": "0.0.0",
