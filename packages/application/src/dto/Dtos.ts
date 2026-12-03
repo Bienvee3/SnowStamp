@@ -1,4 +1,12 @@
-import { Friendship, Passport, PassportComparisonResult, Progress, VisitedProgress } from "@snowstamp/domain";
+import {
+  CountryListing,
+  Friendship,
+  Passport,
+  PassportComparisonResult,
+  Progress,
+  ResortListing,
+  VisitedProgress,
+} from "@snowstamp/domain";
 
 export interface StampDto {
   readonly resort: string;
@@ -70,5 +78,34 @@ export interface ComparisonDto {
 export const ComparisonDto = {
   from(result: PassportComparisonResult): ComparisonDto {
     return { shared: result.shared, onlyMine: result.onlyFirst, onlyFriend: result.onlySecond };
+  },
+};
+
+export interface CountryEntryDto {
+  readonly code: string;
+  readonly name: string;
+  readonly continent: string;
+  readonly resortCount: number;
+}
+
+export const CountryEntryDto = {
+  from(listing: CountryListing): CountryEntryDto {
+    return {
+      code: listing.country.code.value,
+      name: listing.name,
+      continent: listing.country.continent,
+      resortCount: listing.resortCount,
+    };
+  },
+};
+
+export interface ResortEntryDto {
+  readonly key: string;
+  readonly name: string;
+}
+
+export const ResortEntryDto = {
+  from(listing: ResortListing): ResortEntryDto {
+    return { key: listing.key.value, name: listing.name };
   },
 };

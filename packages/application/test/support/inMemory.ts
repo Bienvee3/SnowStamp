@@ -13,6 +13,9 @@ import {
   Coordinate,
   Continent,
   CountryCode,
+  CountryListing,
+  ResortDirectory,
+  ResortListing,
 } from "@snowstamp/domain";
 
 /** Offline stub adapters used by application tests (the same ones serve local development). */
@@ -70,5 +73,27 @@ export class FixedCatalog implements ResortCatalog {
       Country.of(CountryCode.of("es"), Continent.Europe),
       Country.of(CountryCode.of("ad"), Continent.Europe),
     ];
+  }
+}
+
+/** Directory stub with an unsorted, accented sample and a country without resorts. */
+export class FixedDirectory implements ResortDirectory {
+  async countries(): Promise<readonly CountryListing[]> {
+    return [
+      { country: Country.of(CountryCode.of("es"), Continent.Europe), name: "España", resortCount: 2 },
+      { country: Country.of(CountryCode.of("pt"), Continent.Europe), name: "Portugal", resortCount: 0 },
+      { country: Country.of(CountryCode.of("at"), Continent.Europe), name: "Austria", resortCount: 3 },
+      { country: Country.of(CountryCode.of("ad"), Continent.Europe), name: "Andorra", resortCount: 3 },
+    ];
+  }
+  async resortsIn(country: CountryCode): Promise<readonly ResortListing[]> {
+    const all: Record<string, ResortListing[]> = {
+      es: [
+        { key: ResortKey.of("es-valdesqui"), name: "Valdesquí" },
+        { key: ResortKey.of("es-alto-campoo"), name: "Alto Campoo" },
+        { key: ResortKey.of("es-astun"), name: "Astún" },
+      ],
+    };
+    return all[country.value] ?? [];
   }
 }
