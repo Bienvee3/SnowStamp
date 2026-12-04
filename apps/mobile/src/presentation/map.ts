@@ -51,23 +51,43 @@ export function pressedValue(features: readonly { readonly properties?: unknown 
   return null;
 }
 
-export interface CountryFeatureProperties {
+/** A bundled country outline: its code and the one point where its name is written. */
+export interface CountryOutlineProperties {
   readonly code: string;
-  /** Spanish name, only for countries with resorts (the ones worth labelling and opening). */
-  readonly name?: string;
+  readonly label: readonly [number, number];
 }
 
-/** Every country outline; those with resorts also carry their Spanish name. No country is styled apart. */
+/** Every country outline, keyed by code for tapping. No country is styled apart. */
 export function worldCountries(
-  outlines: FeatureCollection<MultiPolygon, { readonly code: string }>,
+  outlines: FeatureCollection<MultiPolygon, CountryOutlineProperties>,
+): FeatureCollection<MultiPolygon, { readonly code: string }> {
+  return {
+    type: "FeatureCollection",
+    features: outlines.features.map((feature) => ({ ...feature, properties: { code: feature.properties.code } })),
+  };
+}
+
+/** One name per country with resorts, in Spanish, at its label point (never repeated on islands or exclaves). */
+export function countryLabels(
+  outlines: FeatureCollection<MultiPolygon, CountryOutlineProperties>,
   countries: readonly CountryEntryDto[],
-): FeatureCollection<MultiPolygon, CountryFeatureProperties> {
+): FeatureCollection<Point, { readonly code: string; readonly name: string }> {
   const names = new Map(countries.map((c) => [c.code, c.name]));
   return {
     type: "FeatureCollection",
-    features: outlines.features.map((feature) => {
+    features: outlines.features.flatMap((feature) => {
       const name = names.get(feature.properties.code);
-      return { ...feature, properties: name === undefined ? { code: feature.properties.code } : { code: feature.properties.code, name } };
+      const [lon, lat] = feature.properties.label;
+      return name === undefined
+        ? []
+        : [
+            {
+              type: "Feature" as const,
+              id: feature.properties.code,
+              properties: { code: feature.properties.code, name },
+              geometry: { type: "Point" as const, coordinates: [lon, lat] },
+            },
+          ];
     }),
   };
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ResortShapeDto } from "@snowstamp/application";
 import type { FeatureCollection, MultiPolygon } from "geojson";
-import { centre, worldCountries, pressedValue, resortPoints, resortShapes } from "../../src/presentation/map";
+import { centre, countryLabels, worldCountries, pressedValue, resortPoints, resortShapes } from "../../src/presentation/map";
 
 const astun: ResortShapeDto = {
   key: "es-astun",
@@ -57,29 +57,35 @@ describe("pressedValue", () => {
   });
 });
 
-describe("worldCountries", () => {
-  const outline = (code: string) => ({
+describe("world map helpers", () => {
+  const outline = (code: string, label: [number, number]) => ({
     type: "Feature" as const,
     id: code,
-    properties: { code },
+    properties: { code, label },
     geometry: { type: "MultiPolygon" as const, coordinates: astun.polygons.map((p) => p.map((r) => r.map(([x, y]) => [x, y]))) },
   });
-  const outlines: FeatureCollection<MultiPolygon, { code: string }> = {
+  const outlines: FeatureCollection<MultiPolygon, { code: string; label: [number, number] }> = {
     type: "FeatureCollection",
-    features: [outline("es"), outline("pt"), outline("ad")],
+    features: [outline("es", [-3.4, 40]), outline("pt", [-8, 39.6]), outline("ad", [1.5, 42.5])],
   };
+  const countries = [
+    { code: "es", name: "España", continent: "europe", resortCount: 32 },
+    { code: "ad", name: "Andorra", continent: "europe", resortCount: 3 },
+  ];
 
-  it("keeps every country and names only those with resorts", () => {
-    const result = worldCountries(outlines, [
-      { code: "es", name: "España", continent: "europe", resortCount: 32 },
-      { code: "ad", name: "Andorra", continent: "europe", resortCount: 3 },
-    ]);
+  it("keeps every country outline, keyed by its code only", () => {
+    const result = worldCountries(outlines);
 
-    expect(result.features.map((f) => f.properties)).toEqual([
-      { code: "es", name: "España" },
-      { code: "pt" },
-      { code: "ad", name: "Andorra" },
-    ]);
+    expect(result.features.map((f) => f.properties)).toEqual([{ code: "es" }, { code: "pt" }, { code: "ad" }]);
     expect(result.features[0]?.geometry).toBe(outlines.features[0]?.geometry);
+  });
+
+  it("writes each country with resorts once, in Spanish, at its label point", () => {
+    const labels = countryLabels(outlines, countries);
+
+    expect(labels.features).toEqual([
+      { type: "Feature", id: "es", properties: { code: "es", name: "España" }, geometry: { type: "Point", coordinates: [-3.4, 40] } },
+      { type: "Feature", id: "ad", properties: { code: "ad", name: "Andorra" }, geometry: { type: "Point", coordinates: [1.5, 42.5] } },
+    ]);
   });
 });
