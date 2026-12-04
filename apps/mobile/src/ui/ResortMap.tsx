@@ -3,7 +3,8 @@ import { StyleSheet } from "react-native";
 import { Camera, type CameraRef, GeoJSONSource, Layer, Map, type FilterSpecification } from "@maplibre/maplibre-react-native";
 import type { CountryMapDto } from "@snowstamp/application";
 import { pressedValue, resortPoints, resortShapes } from "../presentation/map";
-import { COUNTRY_MAP_STYLE_URL } from "./mapStyle";
+import { CountryLand } from "./CountryLand";
+import { PLAIN_MAP_STYLE } from "./mapStyle";
 import { colors } from "./theme";
 
 const FRAME_PADDING = { top: 32, right: 32, bottom: 32, left: 32 };
@@ -33,15 +34,16 @@ export function ResortMap({ map, selectedKey, onSelect }: Props) {
   return (
     <Map
       style={styles.map}
-      mapStyle={COUNTRY_MAP_STYLE_URL}
+      mapStyle={PLAIN_MAP_STYLE}
       logo={false}
       compass={false}
-      attributionPosition={{ bottom: 8, right: 8 }}
+      attribution={false}
     >
       <Camera
         ref={camera}
         initialViewState={map.bounds === null ? { center: [0, 30], zoom: 1 } : { bounds: [...map.bounds], padding: FRAME_PADDING }}
       />
+      <CountryLand />
       <GeoJSONSource
         id="resort-shapes"
         data={shapes}

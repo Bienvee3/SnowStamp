@@ -1,14 +1,14 @@
 import type { StyleSpecification } from "@maplibre/maplibre-react-native";
 import { colors } from "./theme";
 
-/** Light OpenStreetMap vector style (OpenFreeMap "positron", no key), for a country's resorts. Attribution shows in the map's info button. */
-export const COUNTRY_MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
-
 /** Fonts for map labels, served by OpenFreeMap. */
 const GLYPHS_URL = "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf";
 
-/** Plain blue-and-white world: only a sea colour; the countries are drawn on top from the bundled outlines. */
-export const WORLD_MAP_STYLE: StyleSpecification = {
+/**
+ * Plain blue-and-white map used everywhere: only a sea colour, no streets or towns. Countries (`CountryLand`) and
+ * resorts are drawn on top from SnowStamp's own data.
+ */
+export const PLAIN_MAP_STYLE: StyleSpecification = {
   version: 8,
   glyphs: GLYPHS_URL,
   sources: {},
