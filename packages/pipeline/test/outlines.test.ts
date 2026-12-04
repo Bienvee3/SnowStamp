@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countryOutlines, reduceRing, simplifyLine } from "../src/outlines.js";
+import { countryOutlines, labelPoint, reduceRing, ringArea, simplifyLine } from "../src/outlines.js";
 
 const square: [number, number][] = [
   [0, 0],
@@ -82,7 +82,7 @@ describe("countryOutlines", () => {
     expect(outlines.features[0]).toEqual({
       type: "Feature",
       id: "ad",
-      properties: { code: "ad" },
+      properties: { code: "ad", label: [0.5, 0.5] },
       geometry: { type: "MultiPolygon", coordinates: [[square]] },
     });
   });
@@ -121,5 +121,58 @@ describe("countryOutlines", () => {
     expect(() =>
       countryOutlines([{ properties: { ISO_A2_EH: "ES" }, geometry: { type: "Point", coordinates: [0, 0] } }]),
     ).toThrow(/Point/);
+  });
+});
+
+describe("ringArea", () => {
+  it("measures a ring in square degrees whatever its winding", () => {
+    expect(ringArea(square)).toBe(1);
+    expect(ringArea([...square].reverse())).toBe(1);
+  });
+});
+
+describe("labelPoint", () => {
+  const rect = (w: number, s: number, e: number, n: number): [number, number][] => [
+    [w, s],
+    [e, s],
+    [e, n],
+    [w, n],
+    [w, s],
+  ];
+
+  it("places the label in the middle of the largest part, not on an island", () => {
+    const mainland = rect(0, 0, 10, 10);
+    const island = rect(20, 20, 21, 21);
+    expect(labelPoint([[island], [mainland]])).toEqual([5, 5]);
+  });
+
+  it("keeps the label inside an L-shaped country, away from the notch", () => {
+    const lShape: [number, number][] = [
+      [0, 0],
+      [10, 0],
+      [10, 2],
+      [2, 2],
+      [2, 10],
+      [0, 10],
+      [0, 0],
+    ];
+    const [x, y] = labelPoint([[lShape]]);
+    expect(x <= 2 || y <= 2).toBe(true);
+  });
+
+  it("keeps the label out of a hole", () => {
+    const [x, y] = labelPoint([[rect(0, 0, 10, 10), rect(3, 3, 7, 7)]]);
+    expect(x > 3 && x < 7 && y > 3 && y < 7).toBe(false);
+  });
+
+  it("falls back to the first vertex for a shape with no inside grid point", () => {
+    const sliver: [number, number][] = [
+      [0, 0],
+      [1, 0],
+      [0, 0],
+      [0, 0],
+    ];
+    expect(labelPoint([[sliver]])).toEqual([0, 0]);
+    expect(labelPoint([])).toEqual([0, 0]);
   });
 });

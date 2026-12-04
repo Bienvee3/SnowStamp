@@ -25,7 +25,7 @@ export interface CountryOutlines {
   readonly features: readonly {
     readonly type: "Feature";
     readonly id: string;
-    readonly properties: { readonly code: string };
+    readonly properties: { readonly code: string; readonly label: Position };
     readonly geometry: { readonly type: "MultiPolygon"; readonly coordinates: readonly (readonly Ring[])[] };
   }[];
 }
@@ -60,6 +60,83 @@ export function simplifyLine(points: Ring, tolerance: number): Ring {
   const left = simplifyLine(points.slice(0, index + 1), tolerance);
   const right = simplifyLine(points.slice(index), tolerance);
   return [...left.slice(0, -1), ...right];
+}
+
+/** Grid steps per side when searching for a label point; refined once around the best cell. */
+const LABEL_GRID_STEPS = 24;
+
+function ringContains([x, y]: Position, ring: Ring): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i] as Position;
+    const [xj, yj] = ring[j] as Position;
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+function edgeDistance(point: Position, rings: readonly Ring[]): number {
+  let nearest = Infinity;
+  for (const ring of rings) {
+    for (let i = 1; i < ring.length; i++) {
+      nearest = Math.min(nearest, distanceToSegment(point, ring[i - 1] as Position, ring[i] as Position));
+    }
+  }
+  return nearest;
+}
+
+/** Planar area of a ring in square degrees, enough to compare parts of one country. */
+export function ringArea(ring: Ring): number {
+  let twice = 0;
+  for (let i = 1; i < ring.length; i++) {
+    const [x1, y1] = ring[i - 1] as Position;
+    const [x2, y2] = ring[i] as Position;
+    twice += x1 * y2 - x2 * y1;
+  }
+  return Math.abs(twice) / 2;
+}
+
+/**
+ * Where to write a country's name once: the point of its largest part farthest from any edge (inside the outer
+ * ring, outside its holes), found on a grid and refined once. Falls back to the first vertex for degenerate shapes.
+ */
+export function labelPoint(polygons: readonly (readonly Ring[])[], decimals = COORDINATE_DECIMALS): Position {
+  const largest = [...polygons].sort((a, b) => ringArea(b[0] ?? []) - ringArea(a[0] ?? []))[0] ?? [];
+  const [outer, ...holes] = largest;
+  const fallback = outer?.[0] ?? [0, 0];
+  if (outer === undefined) {
+    return fallback;
+  }
+  const isInside = (p: Position): boolean => ringContains(p, outer) && !holes.some((h) => ringContains(p, h));
+  const search = (west: number, south: number, east: number, north: number): { point: Position; score: number } | null => {
+    let best: { point: Position; score: number } | null = null;
+    for (let i = 0; i <= LABEL_GRID_STEPS; i++) {
+      for (let j = 0; j <= LABEL_GRID_STEPS; j++) {
+        const point: Position = [west + ((east - west) * i) / LABEL_GRID_STEPS, south + ((north - south) * j) / LABEL_GRID_STEPS];
+        if (isInside(point)) {
+          const score = edgeDistance(point, largest);
+          if (best === null || score > best.score) {
+            best = { point, score };
+          }
+        }
+      }
+    }
+    return best;
+  };
+  const xs = outer.map(([x]) => x);
+  const ys = outer.map(([, y]) => y);
+  const [west, east, south, north] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const coarse = search(west, south, east, north);
+  if (coarse === null) {
+    return fallback;
+  }
+  const [cellX, cellY] = [(east - west) / LABEL_GRID_STEPS, (north - south) / LABEL_GRID_STEPS];
+  const [cx, cy] = coarse.point;
+  const fine = search(cx - cellX, cy - cellY, cx + cellX, cy + cellY) ?? coarse;
+  const factor = 10 ** decimals;
+  return [Math.round(fine.point[0] * factor) / factor, Math.round(fine.point[1] * factor) / factor];
 }
 
 /** Simplified, rounded, closed ring without repeated points; null when too little is left to draw. */
@@ -117,7 +194,7 @@ export function countryOutlines(
       outlines.push({
         type: "Feature",
         id: lower,
-        properties: { code: lower },
+        properties: { code: lower, label: labelPoint(reduced, decimals) },
         geometry: { type: "MultiPolygon", coordinates: reduced },
       });
     }
