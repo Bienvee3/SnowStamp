@@ -9,6 +9,8 @@ export const colors = {
   tint: "#eaf5fc",
   line: "#cfe3f1",
   background: "#ffffff",
+  sea: "#d6e9f7",
+  border: "#8fb8d8",
 } as const;
 
 export const shared = StyleSheet.create({

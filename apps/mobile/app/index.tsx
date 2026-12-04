@@ -6,7 +6,7 @@ import { WorldMap } from "../src/ui/WorldMap";
 import { shared } from "../src/ui/theme";
 import { useQuery } from "../src/ui/useQuery";
 
-/** Home: the world map. Tapping a tinted country opens its resorts. */
+/** Home: the world map. Tapping a country with resorts opens them. */
 export default function WorldScreen() {
   const { state, retry } = useQuery(() => catalog.listCountries());
 
@@ -15,12 +15,13 @@ export default function WorldScreen() {
 
   const openCountry = (code: string) => {
     const country = state.data.find((c) => c.code === code);
-    router.push({ pathname: "/pais/[code]", params: { code, name: country?.name ?? code.toUpperCase() } });
+    if (country === undefined) return; // no resorts there
+    router.push({ pathname: "/pais/[code]", params: { code, name: country.name } });
   };
 
   return (
     <View style={shared.screen}>
-      <Text style={shared.hint}>Toca un país marcado para ver sus estaciones</Text>
+      <Text style={shared.hint}>Toca un país para ver sus estaciones</Text>
       <WorldMap countries={state.data} onSelect={openCountry} />
     </View>
   );

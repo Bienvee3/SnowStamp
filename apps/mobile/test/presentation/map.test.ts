@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ResortShapeDto } from "@snowstamp/application";
 import type { FeatureCollection, MultiPolygon } from "geojson";
-import { centre, countriesWithResorts, pressedValue, resortPoints, resortShapes } from "../../src/presentation/map";
+import { centre, worldCountries, pressedValue, resortPoints, resortShapes } from "../../src/presentation/map";
 
 const astun: ResortShapeDto = {
   key: "es-astun",
@@ -57,7 +57,7 @@ describe("pressedValue", () => {
   });
 });
 
-describe("countriesWithResorts", () => {
+describe("worldCountries", () => {
   const outline = (code: string) => ({
     type: "Feature" as const,
     id: code,
@@ -69,15 +69,16 @@ describe("countriesWithResorts", () => {
     features: [outline("es"), outline("pt"), outline("ad")],
   };
 
-  it("keeps only countries with resorts and adds their name and resort count", () => {
-    const result = countriesWithResorts(outlines, [
+  it("keeps every country and names only those with resorts", () => {
+    const result = worldCountries(outlines, [
       { code: "es", name: "España", continent: "europe", resortCount: 32 },
       { code: "ad", name: "Andorra", continent: "europe", resortCount: 3 },
     ]);
 
     expect(result.features.map((f) => f.properties)).toEqual([
-      { code: "es", name: "España", resortCount: 32 },
-      { code: "ad", name: "Andorra", resortCount: 3 },
+      { code: "es", name: "España" },
+      { code: "pt" },
+      { code: "ad", name: "Andorra" },
     ]);
     expect(result.features[0]?.geometry).toBe(outlines.features[0]?.geometry);
   });

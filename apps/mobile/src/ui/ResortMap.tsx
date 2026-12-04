@@ -3,7 +3,7 @@ import { StyleSheet } from "react-native";
 import { Camera, type CameraRef, GeoJSONSource, Layer, Map, type FilterSpecification } from "@maplibre/maplibre-react-native";
 import type { CountryMapDto } from "@snowstamp/application";
 import { pressedValue, resortPoints, resortShapes } from "../presentation/map";
-import { MAP_STYLE_URL } from "./mapStyle";
+import { COUNTRY_MAP_STYLE_URL } from "./mapStyle";
 import { colors } from "./theme";
 
 const FRAME_PADDING = { top: 32, right: 32, bottom: 32, left: 32 };
@@ -33,7 +33,7 @@ export function ResortMap({ map, selectedKey, onSelect }: Props) {
   return (
     <Map
       style={styles.map}
-      mapStyle={MAP_STYLE_URL}
+      mapStyle={COUNTRY_MAP_STYLE_URL}
       logo={false}
       compass={false}
       attributionPosition={{ bottom: 8, right: 8 }}

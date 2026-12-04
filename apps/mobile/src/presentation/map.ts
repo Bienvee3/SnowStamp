@@ -53,23 +53,21 @@ export function pressedValue(features: readonly { readonly properties?: unknown 
 
 export interface CountryFeatureProperties {
   readonly code: string;
-  readonly name: string;
-  readonly resortCount: number;
+  /** Spanish name, only for countries with resorts (the ones worth labelling and opening). */
+  readonly name?: string;
 }
 
-/** Outlines of the countries that have resorts, carrying their name and resort count; the rest are left out. */
-export function countriesWithResorts(
+/** Every country outline; those with resorts also carry their Spanish name. No country is styled apart. */
+export function worldCountries(
   outlines: FeatureCollection<MultiPolygon, { readonly code: string }>,
   countries: readonly CountryEntryDto[],
 ): FeatureCollection<MultiPolygon, CountryFeatureProperties> {
-  const byCode = new Map(countries.map((c) => [c.code, c]));
+  const names = new Map(countries.map((c) => [c.code, c.name]));
   return {
     type: "FeatureCollection",
-    features: outlines.features.flatMap((feature) => {
-      const country = byCode.get(feature.properties.code);
-      return country === undefined
-        ? []
-        : [{ ...feature, properties: { code: country.code, name: country.name, resortCount: country.resortCount } }];
+    features: outlines.features.map((feature) => {
+      const name = names.get(feature.properties.code);
+      return { ...feature, properties: name === undefined ? { code: feature.properties.code } : { code: feature.properties.code, name } };
     }),
   };
 }
