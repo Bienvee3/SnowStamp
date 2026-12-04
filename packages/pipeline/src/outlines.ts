@@ -161,14 +161,16 @@ export function reduceRing(ring: Ring, tolerance: number, decimals: number): Rin
 
 /**
  * One MultiPolygon feature per country with a two-letter ISO code (lowercase, as the catalogue uses), simplified
- * for a world map. Areas without an ISO code (disputed territories) are left out.
+ * for a world map. Areas without an ISO code (disputed territories) are left out. Natural Earth splits some
+ * countries into several features (Australia and its external territories): they merge into one feature, so the
+ * country has a single outline to tap and a single name.
  */
 export function countryOutlines(
   features: readonly NaturalEarthFeature[],
   tolerance = SIMPLIFY_TOLERANCE_DEG,
   decimals = COORDINATE_DECIMALS,
 ): CountryOutlines {
-  const outlines: CountryOutlines["features"][number][] = [];
+  const partsByCode = new Map<string, Ring[][]>();
   for (const feature of features) {
     const code = feature.properties.ISO_A2_EH ?? "";
     if (!/^[A-Z]{2}$/.test(code) || feature.geometry === null) {
@@ -191,14 +193,15 @@ export function countryOutlines(
       .filter((p): p is Ring[] => p !== null);
     if (reduced.length > 0) {
       const lower = code.toLowerCase();
-      outlines.push({
-        type: "Feature",
-        id: lower,
-        properties: { code: lower, label: labelPoint(reduced, decimals) },
-        geometry: { type: "MultiPolygon", coordinates: reduced },
-      });
+      partsByCode.set(lower, [...(partsByCode.get(lower) ?? []), ...reduced]);
     }
   }
+  const outlines: CountryOutlines["features"][number][] = [...partsByCode].map(([code, parts]) => ({
+    type: "Feature",
+    id: code,
+    properties: { code, label: labelPoint(parts, decimals) },
+    geometry: { type: "MultiPolygon", coordinates: parts },
+  }));
   outlines.sort((a, b) => a.id.localeCompare(b.id));
   return { type: "FeatureCollection", attribution: NATURAL_EARTH_ATTRIBUTION, features: outlines };
 }

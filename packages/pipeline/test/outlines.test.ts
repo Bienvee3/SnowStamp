@@ -117,6 +117,35 @@ describe("countryOutlines", () => {
     expect(outlines.features[0]?.geometry.coordinates).toEqual([[square]]);
   });
 
+  it("merges a country split into several features into one outline with one label", () => {
+    const territory: [number, number][] = [
+      [50, 50],
+      [51, 50],
+      [51, 51],
+      [50, 51],
+      [50, 50],
+    ];
+    const big: [number, number][] = [
+      [0, 0],
+      [10, 0],
+      [10, 10],
+      [0, 10],
+      [0, 0],
+    ];
+    const outlines = countryOutlines(
+      [
+        { properties: { ISO_A2_EH: "AU" }, geometry: { type: "Polygon", coordinates: [big] } },
+        { properties: { ISO_A2_EH: "AU" }, geometry: { type: "Polygon", coordinates: [territory] } },
+      ],
+      0,
+      2,
+    );
+
+    expect(outlines.features).toHaveLength(1);
+    expect(outlines.features[0]?.geometry.coordinates).toEqual([[big], [territory]]);
+    expect(outlines.features[0]?.properties.label).toEqual([5, 5]);
+  });
+
   it("fails fast on a geometry that is not a polygon", () => {
     expect(() =>
       countryOutlines([{ properties: { ISO_A2_EH: "ES" }, geometry: { type: "Point", coordinates: [0, 0] } }]),
