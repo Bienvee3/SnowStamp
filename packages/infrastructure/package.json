@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@snowstamp/domain": "0.0.0",
+    "@supabase/auth-js": "^2.120.0",
     "@supabase/postgrest-js": "^1.19.4"
   },
   "devDependencies": {

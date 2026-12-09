@@ -1,4 +1,5 @@
 import {
+  Account,
   Bounds,
   CountryListing,
   Friendship,
@@ -149,3 +150,15 @@ export interface CountryMapDto {
   readonly bounds: BoundsDto | null;
   readonly resorts: readonly ResortShapeDto[];
 }
+
+/** The signed-in person as screens see it. */
+export interface AccountDto {
+  readonly id: string;
+  readonly email: string;
+}
+
+export const AccountDto = {
+  from(account: Account): AccountDto {
+    return { id: account.id, email: account.email.value };
+  },
+};

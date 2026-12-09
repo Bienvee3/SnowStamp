@@ -46,4 +46,12 @@ export class SupabaseResortCatalog implements ResortCatalog {
       return Country.of(CountryCode.of(row.code), row.continent as Continent);
     });
   }
+
+  async contains(key: ResortKey): Promise<boolean> {
+    const { data, error } = await this.client.from("resorts").select("key").eq("key", key.value).limit(1);
+    if (error !== null) {
+      throw new ProviderFailureError(`Could not look up resort ${key.value}: ${error.message}`);
+    }
+    return (data ?? []).length > 0;
+  }
 }

@@ -2,11 +2,15 @@ import { describe, expect, it } from "vitest";
 import {
   InvalidCoordinateError,
   InvalidCountryCodeError,
+  InvalidEmailError,
+  InvalidLoginCodeError,
   InvalidResortKeyError,
   InvalidVisitDateError,
 } from "../../src/exception/DomainError.js";
 import { Coordinate } from "../../src/valueobject/Coordinate.js";
 import { CountryCode } from "../../src/valueobject/CountryCode.js";
+import { EmailAddress } from "../../src/valueobject/EmailAddress.js";
+import { LoginCode } from "../../src/valueobject/LoginCode.js";
 import { ResortKey } from "../../src/valueobject/ResortKey.js";
 import { VisitDate } from "../../src/valueobject/VisitDate.js";
 
@@ -73,4 +77,33 @@ describe("VisitDate", () => {
       expect(() => VisitDate.of(value)).toThrow(InvalidVisitDateError);
     },
   );
+});
+
+describe("EmailAddress", () => {
+  it("trims and lowercases so one person is one account", () => {
+    expect(EmailAddress.of("  Ana.Pistes@Example.COM ").value).toBe("ana.pistes@example.com");
+    expect(EmailAddress.of("a@b.co").equals(EmailAddress.of("A@B.CO"))).toBe(true);
+  });
+
+  it.each(["", "ana", "ana@", "@example.com", "ana@example", "ana pistes@example.com", "ana@@example.com"])(
+    "rejects %j",
+    (raw) => {
+      expect(() => EmailAddress.of(raw)).toThrow(InvalidEmailError);
+    },
+  );
+
+  it("rejects an address longer than 254 characters", () => {
+    expect(() => EmailAddress.of(`${"a".repeat(250)}@b.co`)).toThrow(InvalidEmailError);
+  });
+});
+
+describe("LoginCode", () => {
+  it("accepts 6 to 10 digits, ignoring spaces", () => {
+    expect(LoginCode.of("123 456").value).toBe("123456");
+    expect(LoginCode.of("1234567890").value).toBe("1234567890");
+  });
+
+  it.each(["12345", "12345678901", "12a456", ""])("rejects %j", (raw) => {
+    expect(() => LoginCode.of(raw)).toThrow(InvalidLoginCodeError);
+  });
 });

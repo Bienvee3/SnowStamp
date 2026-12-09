@@ -1,4 +1,10 @@
 import {
+  Account,
+  EmailAddress,
+  EmailLogin,
+  LoginCode,
+  LoginCodeRejectedError,
+  LoginRateLimitedError,
   Country,
   Friendship,
   FriendshipRepository,
@@ -74,6 +80,9 @@ export class FixedCatalog implements ResortCatalog {
       Country.of(CountryCode.of("ad"), Continent.Europe),
     ];
   }
+  async contains(key: ResortKey): Promise<boolean> {
+    return this.all.some((r) => r.key.equals(key));
+  }
 }
 
 /** Directory stub with an unsorted, accented sample and a country without resorts. */
@@ -115,5 +124,40 @@ export class FixedDirectory implements ResortDirectory {
       ],
     };
     return all[country.value] ?? [];
+  }
+}
+
+/** Offline sign-in: every address gets the code 123456; a second wrong code in a row is never accepted either. */
+export class InMemoryEmailLogin implements EmailLogin {
+  static readonly CODE = "123456";
+  private account: Account | null = null;
+  private readonly sentTo = new Set<string>();
+  private readonly listeners = new Set<(account: Account | null) => void>();
+  rateLimited = false;
+
+  async sendCode(email: EmailAddress): Promise<void> {
+    if (this.rateLimited) {
+      throw new LoginRateLimitedError("Wait before asking for another code");
+    }
+    this.sentTo.add(email.value);
+  }
+  async verifyCode(email: EmailAddress, code: LoginCode): Promise<Account> {
+    if (!this.sentTo.has(email.value) || code.value !== InMemoryEmailLogin.CODE) {
+      throw new LoginCodeRejectedError("Wrong or expired code");
+    }
+    this.account = { id: `user-${email.value}`, email };
+    this.listeners.forEach((l) => l(this.account));
+    return this.account;
+  }
+  async currentAccount(): Promise<Account | null> {
+    return this.account;
+  }
+  async signOut(): Promise<void> {
+    this.account = null;
+    this.listeners.forEach((l) => l(null));
+  }
+  onAccountChange(listener: (account: Account | null) => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
   }
 }

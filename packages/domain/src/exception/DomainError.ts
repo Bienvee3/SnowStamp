@@ -23,3 +23,9 @@ export class FriendshipNotFoundError extends DomainError {}
 export class FriendshipNotAcceptedError extends DomainError {}
 /** An external provider (database, API) failed. Never replaced by fake data. */
 export class ProviderFailureError extends DomainError {}
+export class InvalidEmailError extends DomainError {}
+export class InvalidLoginCodeError extends DomainError {}
+/** The emailed code was wrong or has expired. */
+export class LoginCodeRejectedError extends DomainError {}
+/** Too many codes were asked for in a short time; the provider asks to wait. */
+export class LoginRateLimitedError extends DomainError {}

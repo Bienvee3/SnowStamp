@@ -63,8 +63,7 @@ export class PassportService {
   }
 
   private async requireInCatalog(key: ResortKey): Promise<void> {
-    const resorts = await this.catalog.resorts();
-    if (!resorts.some((r) => r.key.equals(key))) {
+    if (!(await this.catalog.contains(key))) {
       throw new UnknownResortError(`Resort not in catalog: ${key.value}`);
     }
   }

@@ -13,7 +13,8 @@ import { SupabasePassportRepository } from "../../src/supabase/SupabasePassportR
 import { SupabaseResortCatalog } from "../../src/supabase/SupabaseResortCatalog.js";
 import { SupabaseResortDirectory } from "../../src/supabase/SupabaseResortDirectory.js";
 import { UuidGenerator } from "../../src/UuidGenerator.js";
-import { ANA, LEO, POSTGREST_URL, ZOE, clientFor, resetAndSeed } from "../support/env.js";
+import { ANA, LEO, POSTGREST_URL, ZOE, clientFor, resetAndSeed, signJwt } from "../support/env.js";
+import { authorizedFetch } from "../../src/supabase/authorizedFetch.js";
 
 let db: pg.Client;
 
@@ -47,6 +48,33 @@ describe("SupabaseResortCatalog against PostGIS", () => {
       "cl:south-america",
       "es:europe",
     ]);
+  });
+});
+
+describe("SupabaseResortCatalog.contains against PostgREST", () => {
+  it("finds a catalogued resort and not an unknown one, without signing in", async () => {
+    const catalog = new SupabaseResortCatalog(new PostgrestClient(POSTGREST_URL));
+    expect(await catalog.contains(ResortKey.of("es-formigal"))).toBe(true);
+    expect(await catalog.contains(ResortKey.of("fr-chamonix"))).toBe(false);
+  });
+});
+
+describe("authorizedFetch against PostgREST", () => {
+  it("lets a signed-in user save stamps and refuses them to anonymous callers", async () => {
+    let token: string | null = signJwt(ZOE);
+    const client = new PostgrestClient(POSTGREST_URL, {
+      fetch: authorizedFetch(fetch, "publishable-key", async () => token),
+    });
+    const passports = new PassportService(new SupabasePassportRepository(client), new SupabaseResortCatalog(client));
+
+    await passports.stampResort({ ownerId: ZOE, resort: "ad-grandvalira" });
+    expect((await passports.getPassport(ZOE)).stamps.map((s) => s.resort)).toEqual(["ad-grandvalira"]);
+
+    token = null;
+    await expect(passports.getPassport(ZOE)).rejects.toThrow(ProviderFailureError);
+
+    token = signJwt(ZOE);
+    await passports.unstampResort(ZOE, "ad-grandvalira");
   });
 });
 

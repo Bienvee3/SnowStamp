@@ -3,6 +3,8 @@ import { Friendship } from "../model/Friendship.js";
 import { Passport } from "../model/Passport.js";
 import { Resort } from "../model/Resort.js";
 import { CountryCode } from "../valueobject/CountryCode.js";
+import { EmailAddress } from "../valueobject/EmailAddress.js";
+import { LoginCode } from "../valueobject/LoginCode.js";
 import { ResortKey } from "../valueobject/ResortKey.js";
 
 /** A country as listed for browsing: its display name and how many resorts it has. */
@@ -22,6 +24,8 @@ export interface ResortListing {
 export interface ResortCatalog {
   resorts(): Promise<readonly Resort[]>;
   countries(): Promise<readonly Country[]>;
+  /** Whether a resort is in the catalog, without loading any geometry. */
+  contains(key: ResortKey): Promise<boolean>;
 }
 
 /** Read-only, geometry-free view of the catalog, for browsing countries and their resorts. */
@@ -47,4 +51,25 @@ export interface FriendshipRepository {
 /** Port: source of new unique identifiers. */
 export interface IdGenerator {
   next(): string;
+}
+
+/** A signed-in person: the provider's user id (owner of the passport) and the address they signed in with. */
+export interface Account {
+  readonly id: string;
+  readonly email: EmailAddress;
+}
+
+/**
+ * Port: passwordless sign-in with a one-time code sent by email. Signing in with a new address creates the account.
+ * Implementations keep the session between app launches and raise LoginCodeRejectedError, LoginRateLimitedError or
+ * ProviderFailureError.
+ */
+export interface EmailLogin {
+  sendCode(email: EmailAddress): Promise<void>;
+  verifyCode(email: EmailAddress, code: LoginCode): Promise<Account>;
+  /** The signed-in account, or null when nobody is signed in. */
+  currentAccount(): Promise<Account | null>;
+  signOut(): Promise<void>;
+  /** Calls the listener whenever someone signs in or out; returns a function that stops listening. */
+  onAccountChange(listener: (account: Account | null) => void): () => void;
 }
