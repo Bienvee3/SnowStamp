@@ -15,13 +15,16 @@ const OUTLINE_MIN_ZOOM = 9;
 interface Props {
   readonly map: CountryMapDto;
   readonly selectedKey: string | null;
+  /** Keys of the resorts the signed-in user has stamped; drawn as filled "stamps". */
+  readonly visited: ReadonlySet<string>;
   readonly onSelect: (key: string) => void;
 }
 
-export function ResortMap({ map, selectedKey, onSelect }: Props) {
+export function ResortMap({ map, selectedKey, visited, onSelect }: Props) {
   const camera = useRef<CameraRef>(null);
-  const shapes = useMemo(() => resortShapes(map.resorts), [map]);
-  const points = useMemo(() => resortPoints(map.resorts), [map]);
+  const shapes = useMemo(() => resortShapes(map.resorts, visited), [map, visited]);
+  const points = useMemo(() => resortPoints(map.resorts, visited), [map, visited]);
+  const isVisited: FilterSpecification = ["==", ["get", "visited"], true];
   const isSelected: FilterSpecification = ["==", ["get", "key"], selectedKey ?? ""];
 
   useEffect(() => {
@@ -57,8 +60,8 @@ export function ResortMap({ map, selectedKey, onSelect }: Props) {
           type="fill"
           minzoom={OUTLINE_MIN_ZOOM}
           paint={{
-            "fill-color": ["case", isSelected, colors.navy, colors.blue],
-            "fill-opacity": 0.35,
+            "fill-color": ["case", isVisited, colors.navy, colors.blue],
+            "fill-opacity": ["case", isVisited, 0.55, 0.15],
           }}
         />
         <Layer
@@ -81,10 +84,11 @@ export function ResortMap({ map, selectedKey, onSelect }: Props) {
           type="circle"
           maxzoom={OUTLINE_MIN_ZOOM}
           paint={{
-            "circle-color": ["case", isSelected, colors.navy, colors.blue],
-            "circle-radius": ["case", isSelected, 8, 5],
-            "circle-stroke-color": "#ffffff",
-            "circle-stroke-width": 1.5,
+            // Visited: a solid navy stamp. Not yet: a white dot ringed in blue. Selected: larger.
+            "circle-color": ["case", isVisited, colors.navy, colors.background],
+            "circle-radius": ["case", isSelected, 9, 6],
+            "circle-stroke-color": ["case", isVisited, colors.background, colors.blue],
+            "circle-stroke-width": 2,
           }}
         />
       </GeoJSONSource>

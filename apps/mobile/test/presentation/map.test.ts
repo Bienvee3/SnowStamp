@@ -25,8 +25,17 @@ describe("resortShapes", () => {
 
     expect(shapes.features).toHaveLength(1);
     expect(shapes.features[0]?.id).toBe("es-astun");
-    expect(shapes.features[0]?.properties).toEqual({ key: "es-astun", name: "Astún" });
+    expect(shapes.features[0]?.properties).toEqual({ key: "es-astun", name: "Astún", visited: false });
     expect(shapes.features[0]?.geometry).toEqual({ type: "MultiPolygon", coordinates: astun.polygons });
+  });
+});
+
+describe("visited resorts", () => {
+  it("marks the stamped resorts on outlines and points", () => {
+    const visited = new Set(["es-astun"]);
+    expect(resortShapes([astun], visited).features[0]?.properties.visited).toBe(true);
+    expect(resortPoints([astun], visited).features[0]?.properties.visited).toBe(true);
+    expect(resortPoints([astun], new Set()).features[0]?.properties.visited).toBe(false);
   });
 });
 

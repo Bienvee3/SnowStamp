@@ -4,16 +4,23 @@ import type { FeatureCollection, MultiPolygon, Point } from "geojson";
 export interface ResortFeatureProperties {
   readonly key: string;
   readonly name: string;
+  /** Whether the signed-in user has stamped it; always false when nobody is signed in. */
+  readonly visited: boolean;
 }
 
+const NONE: ReadonlySet<string> = new Set();
+
 /** Resort outlines, one feature per resort, identified by the resort key. */
-export function resortShapes(resorts: readonly ResortShapeDto[]): FeatureCollection<MultiPolygon, ResortFeatureProperties> {
+export function resortShapes(
+  resorts: readonly ResortShapeDto[],
+  visited: ReadonlySet<string> = NONE,
+): FeatureCollection<MultiPolygon, ResortFeatureProperties> {
   return {
     type: "FeatureCollection",
     features: resorts.map((r) => ({
       type: "Feature",
       id: r.key,
-      properties: { key: r.key, name: r.name },
+      properties: { key: r.key, name: r.name, visited: visited.has(r.key) },
       geometry: {
         type: "MultiPolygon",
         coordinates: r.polygons.map((polygon) => polygon.map((ring) => ring.map(([lon, lat]) => [lon, lat]))),
@@ -23,13 +30,16 @@ export function resortShapes(resorts: readonly ResortShapeDto[]): FeatureCollect
 }
 
 /** One point per resort at the centre of its box, so small resorts stay visible when zoomed out. */
-export function resortPoints(resorts: readonly ResortShapeDto[]): FeatureCollection<Point, ResortFeatureProperties> {
+export function resortPoints(
+  resorts: readonly ResortShapeDto[],
+  visited: ReadonlySet<string> = NONE,
+): FeatureCollection<Point, ResortFeatureProperties> {
   return {
     type: "FeatureCollection",
     features: resorts.map((r) => ({
       type: "Feature",
       id: r.key,
-      properties: { key: r.key, name: r.name },
+      properties: { key: r.key, name: r.name, visited: visited.has(r.key) },
       geometry: { type: "Point", coordinates: centre(r.bounds) },
     })),
   };
