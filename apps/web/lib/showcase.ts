@@ -1,6 +1,7 @@
 // The landing page's scroll film: a made-up passport whose stamps land on the world map as the visitor scrolls.
 // Everything here is pure (data and arithmetic) so the page component only draws what these functions return.
-import { MAP_HEIGHT, MAP_NORTH, MAP_UNIT } from "../app/_data/world-paths";
+import { CATALOG, SPAIN_RESORTS } from "../app/_data/catalog";
+import { project } from "./projection";
 
 export interface Resort {
   readonly name: string;
@@ -43,6 +44,10 @@ const STAMP_STAGGER = 0.008;
 const STAMP_SPAN = 0.03;
 /** Margin around a stop's box so its resorts never touch the screen edge. */
 const BOX_PADDING = 1.25;
+/** The caption covers the lower part of the screen, so the subject sits this share of its height above the centre. */
+const SUBJECT_LIFT = 0.08;
+/** A stop's caption comes in this long before the camera arrives, so no stretch of scroll is left without words. */
+const CAPTION_LEAD = 0.05;
 /** The closing zoom-out stamps the resorts that no earlier stop covered, starting here. */
 const FINAL_STAMPS_FROM = 0.8;
 const FINAL_STAGGER = 0.012;
@@ -73,7 +78,7 @@ export const STOPS: readonly Stop[] = [
     box: { lonMin: 2, lonMax: 16, latMin: 43.5, latMax: 48.5 },
     resorts: [
       place("Chamonix", "FR", 45.92, 6.87),
-      place("Courchevel", "FR", 45.41, 6.63),
+      place("Tignes", "FR", 45.46, 6.93),
       place("Val Thorens", "FR", 45.3, 6.58),
       place("Verbier", "CH", 46.1, 7.23),
       place("Zermatt", "CH", 46.02, 7.75),
@@ -115,7 +120,7 @@ export const STOPS: readonly Stop[] = [
     box: WORLD,
     resorts: [
       place("Portillo", "CL", -32.84, -70.13),
-      place("Valle Nevado", "CL", -33.35, -70.25),
+      place("Corralco", "CL", -38.4, -71.55),
       place("Cerro Catedral", "AR", -41.17, -71.44),
       place("Las Leñas", "AR", -35.15, -70.08),
       place("The Remarkables", "NZ", -45.05, 168.81),
@@ -131,11 +136,6 @@ export interface Stamp extends Resort {
   readonly at: number;
   readonly x: number;
   readonly y: number;
-}
-
-/** Equirectangular projection into the map's own units (see scripts/world-paths.mjs). */
-export function project(lon: number, lat: number): readonly [number, number] {
-  return [(lon + 180) * MAP_UNIT, (MAP_NORTH - lat) * MAP_UNIT];
 }
 
 function stampTime(stop: Stop, index: number): number {
@@ -164,7 +164,7 @@ export function fitViewBox(box: GeoBox, aspect: number): ViewBox {
   const pad = box === WORLD ? 1 : BOX_PADDING;
   const w = Math.max((x1 - x0) * pad, (y1 - y0) * pad * aspect);
   const h = w / aspect;
-  return { x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - h / 2, w, h };
+  return { x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - h * (0.5 - SUBJECT_LIFT), w, h };
 }
 
 /** The camera at a scroll position: holds on each stop, then travels to the next (zoom eased in log space). */
@@ -199,7 +199,7 @@ export function stampProgress(progress: number, stamp: Stamp): number {
 export function activeStop(progress: number): number {
   let index = 0;
   STOPS.forEach((stop, i) => {
-    if (progress >= stop.at - MOVE_LEAD) {
+    if (progress >= stop.at - CAPTION_LEAD) {
       index = i;
     }
   });
@@ -217,6 +217,53 @@ export function tally(progress: number): Tally {
   return { stamps: landed.length, countries: new Set(landed.map((stamp) => stamp.country)) };
 }
 
-export const TOTAL_STAMPS = STAMPS.length;
-export const TOTAL_COUNTRIES = new Set(STAMPS.map((stamp) => stamp.country)).size;
-export const MAP_ASPECT_FULL = (360 * MAP_UNIT) / MAP_HEIGHT;
+export const CATALOG_COUNTRIES = Object.keys(CATALOG).length;
+export const CATALOG_RESORTS = Object.values(CATALOG).reduce((sum, country) => sum + country.total, 0);
+
+export interface CountryProgress {
+  readonly code: string;
+  readonly name: string;
+  readonly visited: number;
+  readonly total: number;
+  readonly percentage: number;
+}
+
+/** Visited resorts of the example passport against the real catalog, for each country a stop goes through. */
+export function progressAt(stop: Stop): readonly CountryProgress[] {
+  return [...new Set(stop.resorts.map((resort) => resort.country))].map((code) => {
+    const country = CATALOG[code];
+    if (country === undefined) {
+      throw new Error(`The catalog has no country ${code}`);
+    }
+    const visited = STAMPS.filter((stamp) => stamp.country === code).length;
+    return { code, name: country.name, visited, total: country.total, percentage: (visited / country.total) * 100 };
+  });
+}
+
+/** Spanish percentage with one decimal at most: "6,5 %". */
+export function formatPercentage(value: number): string {
+  return `${value.toLocaleString("es-ES", { maximumFractionDigits: 1 })}\u00a0%`;
+}
+
+export interface MapPoint {
+  readonly x: number;
+  readonly y: number;
+  readonly visited: boolean;
+}
+
+export interface Rival {
+  readonly points: readonly MapPoint[];
+  readonly percentage: number;
+}
+
+/** One side of the Spain comparison: a run of resorts, counted from the east, marked as visited. */
+function rival(from: number, to: number): Rival {
+  const points = SPAIN_RESORTS.map(([lon, lat], i) => {
+    const [x, y] = project(lon, lat);
+    return { x, y, visited: i >= from && i < to };
+  });
+  return { points, percentage: ((to - from) / points.length) * 100 };
+}
+
+export const YOU: Rival = rival(0, 16);
+export const FRIEND: Rival = rival(11, 20);

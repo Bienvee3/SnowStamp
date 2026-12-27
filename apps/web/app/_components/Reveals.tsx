@@ -2,10 +2,10 @@
 
 import { useEffect } from "react";
 
-/** Adds `is-in` to every [data-reveal] element the first time it scrolls into view. Renders nothing. */
+/** Adds `is-in` to every [data-reveal] (and [data-reveal-self]) element the first time it scrolls into view. Renders nothing. */
 export function Reveals() {
   useEffect(() => {
-    const targets = [...document.querySelectorAll("[data-reveal]")];
+    const targets = [...document.querySelectorAll("[data-reveal], [data-reveal-self]")];
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {

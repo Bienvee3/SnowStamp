@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "world": "node scripts/world-paths.mjs",
+    "catalog": "node scripts/catalog.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --coverage"
   },
